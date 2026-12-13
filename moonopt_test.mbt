@@ -208,6 +208,22 @@ test "an integer model is solved to the integer optimum, not to its relaxation" 
 }
 
 ///|
+test "maximising a binary cover returns both profitable variables" {
+  let m = @model.Model::new(@model.Sense::Maximize)
+  let x = m.add_var("x", ub=1.0, is_int=true)
+  let y = m.add_var("y", ub=1.0, is_int=true)
+  m.set_objective([(x, 1.0), (y, 5.0)])
+  m.add_constraint([(x, 1.0), (y, 1.0)], @model.Rel::GreaterEqual, 1.0)
+  let sol = @moonopt.solve(m)
+  assert_eq(sol.status, @moonopt.SolveStatus::Optimal)
+  assert_true(@core.approx_eq(sol.objective, 6.0))
+  assert_true(@core.approx_eq(sol.bound, 6.0))
+  assert_eq(sol.values.length(), 2)
+  assert_true(@core.approx_eq(sol.values[x], 1.0))
+  assert_true(@core.approx_eq(sol.values[y], 1.0))
+}
+
+///|
 /// A node budget is a budget, not an answer: the run stops as `NodeLimit` with whatever integer
 /// point it has and the bound still open.
 ///

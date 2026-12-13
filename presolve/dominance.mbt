@@ -1,30 +1,24 @@
 ///|
 /// What one call to `remove_dominated_columns` removed.
 ///
-/// The count is kept apart from the shape test because the two answer different questions
-/// and a caller measuring a run needs both: `columns_compared` being zero says the model is
-/// not of the class the reduction is proved for (so nothing was looked at), while zero
-/// compared and zero removed with a non-zero comparison count says the class matched and the
-/// model had nothing to give.
+/// A positive comparison count with zero removals means the scan ran but found
+/// no dominated columns. Models outside the supported class report two zeros.
 #derive(Debug, Eq)
 pub(all) struct DominationStats {
   /// Columns removed because a cheaper column's cover contains this one's.
   columns_removed : Int32
-  /// Columns examined for domination; zero when the model is not a 0/1 set-covering model.
+  /// Columns examined for domination. Always zero for maximisation.
   columns_compared : Int32
 }
 
 ///|
-/// The model class column dominance is proved on: every row is a `>=` row with all-positive
-/// coefficients, every variable is a 0/1 integer, and no cost is negative.
-///
-/// The last condition is about the replacement rather than the model: the proof below raises
-/// `x_A` to one and relies on that never *increasing* the objective, which a negative cost
-/// would break. All three are checked before the reduction looks at a single pair of columns,
-/// because a reduction proved for one class and run on another is how a solver silently
-/// changes the answer (`markshare1` became `infeasible` in one node under a screen that did
-/// not classify its rows).
+/// Minimum-cost binary covering with positive row coefficients and nonnegative costs.
+/// Replacing a column can decrease the objective even when the restored point
+/// is feasible. In a maximisation both columns may belong in the optimum.
 fn set_covering_shape(model : @model.Model) -> Bool {
+  if model.sense() != @model.Sense::Minimize {
+    return false
+  }
   let n = model.num_vars()
   if n == 0 {
     return false
@@ -98,7 +92,8 @@ fn dominates(
 }
 
 ///|
-/// Remove every 0/1 set-covering column whose cover is contained in a cheaper column's.
+/// Remove dominated columns from a minimum-cost 0/1 set-covering model.
+/// Maximisation models are returned unchanged with both counters at zero.
 ///
 /// # The reduction
 ///

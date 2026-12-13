@@ -1,7 +1,7 @@
 ///|
 /// What column dominance must and must not do.
 ///
-/// The reduction is exact only on 0/1 set-covering models, and its three conditions each have
+/// The reduction is for minimum-cost 0/1 set covering, and its three conditions each have
 /// a test that fails if the condition is dropped. The third one — the dominator must settle the
 /// covered row on its own — is the one a plain cover-containment screen leaves out, and the
 /// corpus measured a screen without it turning `markshare1` from `node-limit` into `infeasible`
@@ -39,6 +39,18 @@ test "a cheaper column on the same cover removes the other" {
   assert_eq(reduced.num_vars(), 1)
   assert_eq(removed.length(), 1)
   assert_eq(removed[0], 1)
+}
+
+///|
+test "maximising a binary cover skips column dominance" {
+  let model = covering_model([1.0, 5.0], [([(0, 1.0), (1, 1.0)], 1.0)])
+  model.set_sense(@model.Sense::Maximize)
+  let (reduced, removed, stats) = @presolve.remove_dominated_columns(model)
+  assert_eq(stats.columns_compared, 0)
+  assert_eq(stats.columns_removed, 0)
+  assert_eq(removed.length(), 0)
+  assert_eq(reduced.num_vars(), 2)
+  assert_eq(reduced.sense(), @model.Sense::Maximize)
 }
 
 ///|

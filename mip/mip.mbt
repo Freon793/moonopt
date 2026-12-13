@@ -114,10 +114,9 @@ pub struct MipResult {
   /// whether a reduction fired at all is otherwise invisible to a caller, and a reduction that
   /// fires on nothing while being documented as firing is a claim with no evidence.
   strengthening : @presolve.StrengthenStats
-  /// What the column-dominance reduction removed before the search started, as counted by
-  /// `@presolve.remove_dominated_columns`, with the original indices of the removed columns.
+  /// Column counts from `@presolve.remove_dominated_columns` before the search started.
   ///
-  /// The reduction is exact for 0/1 set-covering models — the columns it fixes to zero are
+  /// The reduction is exact for minimum-cost 0/1 set covering — the columns it fixes to zero are
   /// dominated by a cheaper column on every row they cover — so the optimal value does not
   /// move and the point reported is mapped back into the caller's own variable space. What it
   /// changes is the work: on the one set-covering instance of the corpus it removes more than
@@ -197,12 +196,11 @@ pub(all) struct MipOptions {
   /// Whether columns a cheaper column's cover dominates are removed before the search starts
   /// (`@presolve.remove_dominated_columns`). On by default.
   ///
-  /// It fires only on 0/1 set-covering models — every row a `>=` row with all-positive
-  /// coefficients, every variable a 0/1 integer, no negative cost — and it is a reduction
-  /// rather than a heuristic: a dominated column can always be replaced by its dominator at no
-  /// greater objective, so the integer optimum is unchanged and the removed slots come back as
-  /// zeros in the result. Outside that class it does nothing, and the result says so
-  /// (`MipResult::domination` reports zero columns compared rather than an empty win).
+  /// Only minimum-cost 0/1 set-covering models qualify. Every row must be a `>=` row
+  /// with positive coefficients, every variable binary and every cost nonnegative.
+  /// Replacing a dominated column preserves the optimum. Removed slots come back as
+  /// zeros in the result. Maximisation always skips this step and reports zero
+  /// columns compared and removed in `MipResult::domination`.
   ///
   /// A caller measuring the search *itself* turns it off for the same reason
   /// `row_strengthening` has a switch: a run on a different model is not a run of the same

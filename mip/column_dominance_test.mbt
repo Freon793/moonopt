@@ -38,9 +38,30 @@ test "a dominated column comes back as zero and the optimum does not move" {
   assert_true(@core.approx_eq(plain.values[1], 0.0))
   assert_true(@core.approx_eq(plain.objective, 1.0))
   assert_true(@core.approx_eq(plain.objective, unreduced.objective))
+  assert_eq(plain.domination.columns_compared, 2)
   assert_eq(plain.domination.columns_removed, 1)
   assert_eq(unreduced.domination.columns_removed, 0)
   assert_eq(unreduced.domination.columns_compared, 0)
+}
+
+///|
+/// Issue #1. The same row allows both variables to be one. Dropping either
+/// column loses the unique maximiser even though the restored point is feasible.
+test "maximising a binary cover agrees with dominance switched off" {
+  let model = dominated_covering()
+  model.set_sense(@model.Sense::Maximize)
+  let options = @mip.MipOptions::default()
+  let result = @mip.solve_mip(model, options)
+  let unreduced = @mip.solve_mip(model, options.without_column_dominance())
+  assert_eq(result.status, @mip.MipStatus::Optimal)
+  assert_eq(unreduced.status, @mip.MipStatus::Optimal)
+  assert_true(@core.approx_eq(unreduced.objective, 6.0))
+  assert_true(@core.approx_eq(result.objective, unreduced.objective))
+  assert_eq(result.values.length(), 2)
+  assert_true(@core.approx_eq(result.values[0], 1.0))
+  assert_true(@core.approx_eq(result.values[1], 1.0))
+  assert_eq(result.domination.columns_compared, 0)
+  assert_eq(result.domination.columns_removed, 0)
 }
 
 ///|

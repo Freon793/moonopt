@@ -1170,7 +1170,8 @@ fn kernel_node(
 ///|
 /// Solves a model with integer variables by branch and bound, after strengthening its rows.
 ///
-/// **Integer-row strengthening runs first** (`@presolve.strengthen_integer_rows`), unless the
+/// Column dominance runs first on eligible minimum-cost binary covering models.
+/// Integer-row strengthening follows (`@presolve.strengthen_integer_rows`), unless the
 /// options switch it off (`MipOptions::without_row_strengthening`): where integrality says that
 /// a row implies a whole-number bound for one of its variables, the bound is applied, and where
 /// it licenses raising one of the row's coefficients, the coefficient is raised. The relation
@@ -1181,8 +1182,8 @@ fn kernel_node(
 /// caller's own variable space, and what it changed is reported in
 /// `MipResult::strengthening`.
 ///
-/// A model whose rows give it nothing to strengthen is searched unchanged (the reduction
-/// returns the model it was given).
+/// Any columns removed before strengthening are restored in the caller's index
+/// order and the resulting point is checked against the original model.
 pub fn solve_mip(model : @model.Model, options : MipOptions) -> MipResult {
   let untouched_strengthening : @presolve.StrengthenStats = {
     rows_rewritten: 0,
@@ -1192,11 +1193,7 @@ pub fn solve_mip(model : @model.Model, options : MipOptions) -> MipResult {
     columns_removed: 0,
     columns_compared: 0,
   }
-  // Column dominance first, because it removes whole columns and every later step then works
-  // on a smaller matrix. The class test lives in the reduction, so a model that is not a 0/1
-  // set-covering model comes back unchanged and reports `columns_compared: 0` — the
-  // measurement that says nothing was looked at, which is not the same statement as "this
-  // model is a set-covering model with nothing to give".
+  // The reduction checks eligibility before comparing columns.
   let (on_columns, removed, domination) = if options.column_dominance {
     @presolve.remove_dominated_columns(model)
   } else {
