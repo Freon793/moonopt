@@ -264,7 +264,8 @@ pub fn read_lp(text : String) -> Result[@model.Model, ParseIssue] {
   let mut line_number = 0
   for raw in text.split("\n") {
     line_number = line_number + 1
-    let line = strip_lp_comment(raw.to_owned())
+    // Keep a CRLF terminator out of section names and variable names.
+    let line = strip_lp_comment(raw.trim_end(chars="\r").to_owned())
     let trimmed = line.trim().to_owned()
     if trimmed == "" {
       continue

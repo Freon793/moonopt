@@ -80,6 +80,22 @@ test "lp bounds section covers every documented spelling" {
 }
 
 ///|
+test "lp accepts CRLF and mixed line endings without extra binary variables" {
+  let text = "Maximize\n obj: x + 5 y\nSubject To\n cover: x + y >= 1\nBinary\n x y\nEnd"
+  for input in [text.replace_all(old="\n", new="\r\n"), text + "\r\n"] {
+    let model = match @format.read_lp(input) {
+      Ok(parsed) => parsed
+      Err(issue) => fail("unexpected parse error: " + issue.to_text())
+    }
+    assert_eq(model.sense(), @model.Sense::Maximize)
+    assert_eq(model.num_vars(), 2)
+    assert_eq(model.get_var(1).name, "y")
+    assert_true(model.get_var(1).is_int)
+    assert_eq(model.num_constraints(), 1)
+  }
+}
+
+///|
 test "lp binary section gives 0/1 integer variables" {
   let text = "Minimize\n obj: x + 2 y\nSubject To\n c: x + y >= 1\nBinary\n x y\nEnd\n"
   let model = match @format.read_lp(text) {
