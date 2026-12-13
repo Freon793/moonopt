@@ -19,7 +19,7 @@ pub(all) enum SolveStatus { Optimal, Infeasible, Unbounded, NodeLimit, NotSolved
 
 | 规则 | 说明 |
 | --- | --- |
-| 整数模型走分支定界，**不做化简** | 答案不能取决于化简碰巧定住了什么；`presolve` 选项对整数模型不生效 |
+| 整数模型走分支定界，跳过连续模型的化简 | `SolveOptions::presolve` 对整数模型不生效。整数路径有独立的列支配与行强化开关，见下方 `mip` 一节 |
 | 只承认搜索证明过的结论 | `MipStatus::Optimal` / `Infeasible` → 同名公开状态；节点预算到顶 → `NodeLimit` |
 | 三类情况一律 `NotSolved` 并带原话 | 松弛无界（改善射线不含整数性）、证书被拒（那是关于内核的陈述，不是关于模型的结论）、模型非法；另加"量到违反却写不出不可行证书"——Phase I 的人工和不足以解释它要证明的违反量 |
 | `values` 非空时才有 `objective` | 预算到顶且没找到整数点时 `objective` 为 0，`message` 用文字说明"还没有整数点" |
@@ -72,6 +72,7 @@ pub fn format_number(value : Double) -> String
   得到同一个模型）。
 - 数字格式用最短往返表示（`Double::to_string`），**不在上面加一层取整**——读回来的数与写出去的数逐位
   相同。CLI 的 JSON 输出用同一条政策。
+- `read_lp` 接受 LF、CRLF 以及两者混用的文本。
 - 全量真实数据的解析结果见 [`../bench/parse-report.md`](../bench/parse-report.md)（32 个实例全部成功）。
 
 ## `simplex`：稀疏修正单纯形内核
@@ -126,12 +127,12 @@ pub(all) struct DominationStats { columns_removed : Int, columns_compared : Int 
 - **还原必须被独立复核**：`reconstruct` 把化简解映回原变量，调用方**必须**用上面三个函数在**原模型**上
   量行违反、界违反与目标值——不能拿化简自己的记账当证据（`cmd/parse` 的 `reconstructed:` 一行就是这么
   做的）。
-- `remove_dominated_columns` 是**第二条整数路径归约**，只在 0/1 集覆盖模型上触发（每行都是 `≥` 行、系数
-  全正、每个变量是 0/1 整数、没有负成本）；它返回**删列后**的模型、被删列的**原下标**（升序）以及计数。
-  最优值不变（被删的列总有一条更便宜的列覆盖它的每一行，所以任何最优解都能改写成让该列为 0），但**下标
-  变了**：调用方必须用返回的下标把解映回原变量空间，被删处为 0。`columns_compared` 为 0 表示"模型不在
-  这一类，一眼没看"，与"看了但没删"是两句话。`mip::solve_mip` 就是那个调用方，它在返回前把点映回去并
-  用上面三个函数在**原模型**上复核。
+- `remove_dominated_columns` 只处理**最小化**的 0/1 集覆盖模型。每行必须是 `≥` 行，系数全正，
+  变量均为 0/1 整数，成本非负。最大化模型原样返回，被删列下标为空，`columns_compared` 和
+  `columns_removed` 均为 0。
+  发生删列时，函数返回化简后的模型、被删列的**原下标**（升序）和计数。删列保持整数最优值，
+  但会改变变量下标。调用方必须按原下标恢复变量顺序，在被删处填 0。`mip::solve_mip` 会完成这一步，
+  并在**原模型**上复核结果。
 
 ## `verify`：独立校验器
 
@@ -165,17 +166,13 @@ pub(all) struct MipOptions { max_nodes, max_iterations, tolerance, verify_nodes,
                              primal_rounding, node_solver, cut_hook }
 ```
 
-- `MipOptions::row_strengthening`（默认开）决定搜索之前是否调用 `strengthen_integer_rows`；关掉它，
-  搜索拿到的就是调用方写的那个模型。`MipResult::strengthening` 如实报告它改了什么——两样都没改时
-  全为零，于是"这条归约在这里到底有没有触发"是测量而不是假设（`--json` 的 `strengthened_rows` /
-  `strengthened_bounds` 两个字段就是它）。
-- `MipOptions::column_dominance`（默认开）决定是否先调用 `remove_dominated_columns`。它是**等价变换**
-  而不是启发式：被删列在最优解里可以取 0，所以最优值、状态与界都不该动，动的只是矩阵大小。调用方看到的
-  `values` 仍是**它自己那张模型**的点（长度 = `num_vars()`，被删处为 0），因为 `solve_mip` 会映回去并在
-  原模型上复核；映回去的点若通不过复核就报 `Unverified` 而不是当成答案。`MipResult::domination` 报告删了
-  多少列、看了多少列。
-- `MipOptions::without_row_strengthening()` 与 `without_column_dominance()`：两条归约各有自己的开关，
-  因为"在搜我自己写的那个模型"和"在一个被改写过的模型上搜"是两场实验。
+- `MipOptions::column_dominance`（默认开）控制搜索前的列支配，只对最小费用 0/1 集覆盖模型生效。
+  最大化时自动跳过，`MipResult::domination` 中的比较数和删除数都为 0。发生删列时，
+  `solve_mip` 将解映回原变量顺序，在被删位置填 0。原模型复核失败时返回 `Unverified`。
+- `MipOptions::row_strengthening`（默认开）控制列支配之后的整数行强化。`MipResult::strengthening`
+  记录改写的行数和收紧的界数，对应 CLI 的 `strengthened_rows` 和 `strengthened_bounds`。
+- 两条归约可以独立关闭。要跳过两者，使用
+  `MipOptions::default().without_column_dominance().without_row_strengthening()`。
 
 | 规则 | 说明 |
 | --- | --- |
