@@ -58,9 +58,9 @@ fn random_matrix(
       let value = if row < column && row == column - 1 {
         // A guaranteed sub-diagonal keeps the matrix non-singular often enough for
         // the pivoting to be exercised rather than refused.
-        Double::from_int(1 + lcg.below(9))
+        (1 + lcg.below(9)).to_double()
       } else if lcg.percent() < density_percent {
-        Double::from_int(1 + lcg.below(9))
+        (1 + lcg.below(9)).to_double()
       } else {
         0.0
       }
@@ -240,7 +240,7 @@ test "both solves agree with the dense inverse" {
     }
     let rhs : Array[Double] = []
     for i = 0; i < m; i = i + 1 {
-      rhs.push(Double::from_int(1 + lcg.below(9)))
+      rhs.push((1 + lcg.below(9)).to_double())
     }
     let by_lu = rhs.copy()
     let scratch : Array[Double] = Array::make(m, 0.0)

@@ -108,7 +108,7 @@ fn box_points(n : Int32, limit : Int32) -> Array[Array[Double]] {
     let mut remainder = index
     let point : Array[Double] = Array::make(n, 0.0)
     for j = 0; j < n; j = j + 1 {
-      point[j] = Double::from_int(remainder % (limit + 1))
+      point[j] = (remainder % (limit + 1)).to_double()
       remainder = remainder / (limit + 1)
     }
     points.push(point)
@@ -280,7 +280,7 @@ fn random_cut_model(lcg : CutLcg) -> @model.Model {
     for j = 0; j < n; j = j + 1 {
       let coefficient = lcg.between(-3, 3)
       if coefficient != 0 {
-        terms.push((indices[j], Double::from_int(coefficient)))
+        terms.push((indices[j], coefficient.to_double()))
       }
     }
     if terms.length() > 0 {
@@ -289,7 +289,7 @@ fn random_cut_model(lcg : CutLcg) -> @model.Model {
         1 => @model.Rel::GreaterEqual
         _ => @model.Rel::Equal
       }
-      model.add_constraint(terms, rel, Double::from_int(lcg.between(0, 6)))
+      model.add_constraint(terms, rel, lcg.between(0, 6).to_double())
     }
   }
   let objective : Array[(Int32, Double)] = []

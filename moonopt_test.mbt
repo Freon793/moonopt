@@ -253,7 +253,7 @@ test "a node budget is reported as a budget rather than as an optimality claim" 
       if model.get_var(j).is_int {
         // Whole to the last place, measured the way the search measures it: the distance to the
         // nearest whole number, which is what `fractional_count` in the kernel decides a node on.
-        let truncated = Double::from_int(sol.values[j].to_int())
+        let truncated = sol.values[j].to_int().to_double()
         let distance = @core.fmin(
           @core.fabs(sol.values[j] - truncated),
           @core.fabs(sol.values[j] - truncated - 1.0),

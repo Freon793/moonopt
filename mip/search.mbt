@@ -347,7 +347,7 @@ fn node_model(
 /// Largest whole number not above `value`. The core library has no `floor`, and the two
 /// functions here are the whole of what branching needs from rounding.
 fn floor_of(value : Double) -> Double {
-  let truncated = Double::from_int(value.to_int())
+  let truncated = value.to_int().to_double()
   if value < 0.0 && truncated != value {
     truncated - 1.0
   } else {
@@ -358,7 +358,7 @@ fn floor_of(value : Double) -> Double {
 ///|
 /// Smallest whole number not below `value`.
 fn ceil_of(value : Double) -> Double {
-  let truncated = Double::from_int(value.to_int())
+  let truncated = value.to_int().to_double()
   if value > 0.0 && truncated != value {
     truncated + 1.0
   } else {
@@ -693,7 +693,7 @@ fn scaled_integer_ray(
     }
   }
   for k = 1; k <= limit; k = k + 1 {
-    let scale = Double::from_int(k)
+    let scale = k.to_double()
     let mut ok = true
     for j in needs {
       let scaled = scale * ray[j]

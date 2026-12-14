@@ -209,7 +209,7 @@ fn State::new(problem : KernelProblem, options : SimplexOptions) -> State {
   let solve_rhs : Array[Double] = Array::make(m, 0.0)
   for i = 0; i < m; i = i + 1 {
     let value = problem.rhs[i]
-    let factor = 1.0 + Double::from_int(i % 11) * 0.037
+    let factor = 1.0 + (i % 11).to_double() * 0.037
     solve_rhs[i] = value +
       options.degeneracy_perturbation * (1.0 + @core.fabs(value)) * factor
   }

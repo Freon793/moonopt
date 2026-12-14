@@ -70,7 +70,7 @@ fn status_name(status : @mip.MipStatus) -> String {
 /// package, and a test that reused it would be checking the answer with the routine that
 /// produced it.
 fn nearest_int(value : Double) -> Double {
-  let truncated = Double::from_int(value.to_int())
+  let truncated = value.to_int().to_double()
   if value - truncated >= 0.5 {
     truncated + 1.0
   } else if truncated - value >= 0.5 {
@@ -149,7 +149,7 @@ fn best_by_enumeration(
   let mut done = false
   while !done {
     for j = 0; j < n; j = j + 1 {
-      point[j] = Double::from_int(lo[j] + index[j])
+      point[j] = (lo[j] + index[j]).to_double()
     }
     if point_feasible(model, point, tolerance) {
       let objective = objective_at(model, point)
@@ -725,14 +725,14 @@ fn random_mip_model(lcg : MipLcg) -> @model.Model {
       model.add_var(
         "x" + j.to_string(),
         lb=0.0,
-        ub=Double::from_int(1 + lcg.below(4)),
+        ub=(1 + lcg.below(4)).to_double(),
         is_int=true,
       ),
     )
   }
   let terms : Array[(Int32, Double)] = []
   for j = 0; j < n; j = j + 1 {
-    let coefficient = Double::from_int(lcg.below(9) - 4)
+    let coefficient = (lcg.below(9) - 4).to_double()
     if coefficient != 0.0 {
       terms.push((vars[j], coefficient))
     }
@@ -743,7 +743,7 @@ fn random_mip_model(lcg : MipLcg) -> @model.Model {
   while built < rows {
     let row : Array[(Int32, Double)] = []
     for j = 0; j < n; j = j + 1 {
-      let coefficient = Double::from_int(lcg.below(7) - 3)
+      let coefficient = (lcg.below(7) - 3).to_double()
       if coefficient != 0.0 {
         row.push((vars[j], coefficient))
       }
@@ -756,7 +756,7 @@ fn random_mip_model(lcg : MipLcg) -> @model.Model {
       1 => @model.Rel::GreaterEqual
       _ => @model.Rel::Equal
     }
-    let rhs = Double::from_int(lcg.below(11) - 3)
+    let rhs = (lcg.below(11) - 3).to_double()
     model.add_constraint(row, rel, rhs)
     built = built + 1
   }

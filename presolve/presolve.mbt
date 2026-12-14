@@ -1083,12 +1083,7 @@ fn Reduction::fix_monotone_columns(self : Reduction) -> Int32 {
       continue
     }
     if self.vars[k].is_int &&
-      !@core.approx_eq(
-        bound,
-        Double::from_int(bound.to_int()),
-        rel=0.0,
-        abs=1.0e-9,
-      ) {
+      !@core.approx_eq(bound, bound.to_int().to_double(), rel=0.0, abs=1.0e-9) {
       continue
     }
     changed = changed + self.fix_variable(k, bound)
@@ -1292,7 +1287,7 @@ const STRENGTHEN_CAPACITY_LIMIT : Double = 1.0e9
 ///|
 /// The allowance for one capacity, given the row's magnitude per unit of its coefficient.
 fn strengthen_margin(scale : Double, terms : Int32) -> Double {
-  STRENGTHEN_MARGIN * (1.0 + Double::from_int(terms) * @core.fabs(scale))
+  STRENGTHEN_MARGIN * (1.0 + terms.to_double() * @core.fabs(scale))
 }
 
 ///|
@@ -1310,7 +1305,7 @@ const STRENGTHEN_EXACT_LIMIT : Double = 4.0e15
 ///|
 /// Whether a value is a whole number that the exact arithmetic above can be trusted on.
 fn whole(value : Double) -> Bool {
-  fits_integer(value) && Double::from_int(value.to_int()) == value
+  fits_integer(value) && value.to_int().to_double() == value
 }
 
 ///|
@@ -1344,7 +1339,7 @@ fn raise_licensed(
 /// checked that the sum fits the integer type.
 fn reach_floor(capacity : Double, allowance : Double) -> Double {
   let shifted = capacity + allowance
-  let truncated = Double::from_int(shifted.to_int())
+  let truncated = shifted.to_int().to_double()
   if truncated > shifted {
     truncated - 1.0
   } else {
@@ -1357,7 +1352,7 @@ fn reach_floor(capacity : Double, allowance : Double) -> Double {
 /// has checked that the difference fits the integer type.
 fn reach_ceil(capacity : Double, allowance : Double) -> Double {
   let shifted = capacity - allowance
-  let truncated = Double::from_int(shifted.to_int())
+  let truncated = shifted.to_int().to_double()
   if truncated < shifted {
     truncated + 1.0
   } else {

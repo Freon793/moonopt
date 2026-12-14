@@ -628,7 +628,7 @@ fn max_integrality_violation(
       continue
     }
     let value = values[j]
-    let truncated = Double::from_int(value.to_int())
+    let truncated = value.to_int().to_double()
     let mut nearest = truncated
     if value - truncated >= 0.5 {
       nearest = truncated + 1.0

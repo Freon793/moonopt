@@ -175,7 +175,7 @@ test "row strengthening keeps exactly the integer points of a row" {
   assert_true(strong.constraint(0).terms[0].1 >= 3.0)
   for i = 0; i <= 10; i = i + 1 {
     for j = 0; j <= 1; j = j + 1 {
-      let point : Array[Double] = [Double::from_int(i), Double::from_int(j)]
+      let point : Array[Double] = [i.to_double(), j.to_double()]
       assert_eq(feasible(holds, point), feasible(strong, point))
     }
   }
@@ -199,7 +199,7 @@ test "row strengthening keeps exactly the integer points of a row" {
   assert_true(tightened.get_var(1).ub <= 5.0 + 1.0e-9)
   for i = 0; i <= 10; i = i + 1 {
     for j = 0; j <= 10; j = j + 1 {
-      let point : Array[Double] = [Double::from_int(i), Double::from_int(j)]
+      let point : Array[Double] = [i.to_double(), j.to_double()]
       assert_eq(feasible(wide, point), feasible(tightened, point))
     }
   }
@@ -228,7 +228,7 @@ test "a row tightens an integer bound downwards too" {
   assert_true(strong.get_var(1).lb == 0.0)
   for i = 0; i <= 10; i = i + 1 {
     for j = 0; j <= 1; j = j + 1 {
-      let point : Array[Double] = [Double::from_int(i), Double::from_int(j)]
+      let point : Array[Double] = [i.to_double(), j.to_double()]
       assert_eq(
         max_row_violation(model, point) <= 1.0e-9 &&
         max_bound_violation(model, point) <= 1.0e-9,

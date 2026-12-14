@@ -451,7 +451,7 @@ fn CertLcg::below(self : CertLcg, bound : Int32) -> Int32 {
 
 ///|
 fn CertLcg::between(self : CertLcg, low : Int32, high : Int32) -> Double {
-  Double::from_int(low + self.below(high - low + 1))
+  (low + self.below(high - low + 1)).to_double()
 }
 
 ///|

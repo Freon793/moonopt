@@ -124,7 +124,7 @@ let cut_fraction_floor : Double = 1.0e-6
 ///|
 /// Largest whole number not above `value`.
 fn floor_value(value : Double) -> Double {
-  let truncated = Double::from_int(value.to_int())
+  let truncated = value.to_int().to_double()
   if value < 0.0 && truncated != value {
     truncated - 1.0
   } else {

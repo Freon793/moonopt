@@ -50,7 +50,7 @@ fn Lcg::below(self : Lcg, bound : Int32) -> Int32 {
 ///|
 /// Next value in `[low, high]` as a double.
 fn Lcg::between(self : Lcg, low : Int32, high : Int32) -> Double {
-  Double::from_int(low + self.below(high - low + 1))
+  (low + self.below(high - low + 1)).to_double()
 }
 
 ///|
