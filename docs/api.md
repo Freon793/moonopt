@@ -186,6 +186,24 @@ pub(all) struct MipOptions { max_nodes, max_iterations, tolerance, verify_nodes,
 | `nodes` 永不超过 `max_nodes` | 每个"花掉一次松弛"的地方都先问预算；`mip/mip_test.mbt` 里有模型 × 预算 1..8 的遍历断言 |
 | `node_solver` / `cut_hook` 只给测试用 | 用来演示"做坏的松弛 / 割会被拒" |
 
+## scenario
+
+导入 `Freon793/moonopt/scenario`。库入口和命令行使用同一条计算路径，详见[完整示例](../examples/scenarios/main.mbt)。
+
+```moonbit
+let result = @scenario.analyze(model, [
+  [Cost("b", 6.0)],
+  [Rhs("plant_1", 2.0), Upper("a", 1.0)],
+])
+```
+
+- 外层数组按输入顺序返回独立情景，内层数组里的改动同时生效。`Cost`、`Rhs`、`Lower`、`Upper` 使用区分大小写的名称和替换后的数值。空情景、歧义行名、未知名称、同一字段重复、矛盾上下界和非法数值返回 `Err`。新值必须有限且绝对值小于 `1e30`。
+- 可传 `plan=Some([0.0, 3.0, 2.0, 0.0])`，顺序同模型变量。自带方案必须在基准模型中可行。省略时取基准求解得到的可行点。没有可行点时 `plan` 和 `review` 为 `None`，仍可查看各次求解状态。
+- `Report.baseline` 与每个 `Comparison.solution` 保留完整的 `Solution`。`plan_objective` 为原方案的基准目标值。`review.violations` 记录变量或约束的名称、从零开始的下标、类型及原单位违反量。可行时 `review.repriced` 给出在新参数下的原方案目标值。
+- `objective_delta` 为新最优值减基准最优值，仅在两次都证明最优时提供。`improvement` 要求新情景证明最优且原方案在该情景中可行。最小化时用原方案重新计价的值减新最优值，最大化时反向相减。绝对值不超过 `1e-9` 的收益显示为零。
+- 支持 1–64 个情景，每个 1–128 项变更，模型限 1–1,000 个变量、2,500 行和 100,000 个约束项。每次求解独立使用 `options` 指定的预算。达到节点上限时保留界和已有的可行点。
+- [命令行](../examples/scenarios/README.md) 将缺失值输出为 JSON `null`。解析或输入错误返回 `error` 且退出码为 2。求解结论须读取各自的 `status`，包括 `node-limit`、`infeasible` 和 `not-solved`。
+
 ## CLI（`cmd/parse`）
 
 ```

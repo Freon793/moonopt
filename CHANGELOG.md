@@ -7,6 +7,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- 新增 [`scenario` 库和 `cmd/scenario` 命令](examples/scenarios/README.md)。一次读取一个基准模型，
+  按名称更改目标系数、约束右端值和变量上下界。可指定原方案或使用基准解，逐项查看违反量、
+  原方案按新价格计算的费用、最优值变化和调整收益。没有可比结果时对应字段为 `null`。
+
 ### Fixed
 
 - 修复 [#1](https://github.com/Freon793/moonopt/issues/1)。`0.6.0` 在最大化时误用最小费用集覆盖的列支配规则。
@@ -16,6 +22,8 @@
   也可能把二元变量列表末尾的 `End` 误读成第三个变量。
 
 ### Changed
+
+- 针对 `moonc v1.0.0-rc2` 将旧整数转换调用改为 `.to_double()`，保持严格警告检查。
 
 - **迁到 `moonc v0.10.20`**：`moonc v0.10.20` 把 `} derive(...)` 判为 `deprecated_syntax`，在
   `moon check --deny-warn` 下是**错误**（不迁就只有降级门禁一条路），所以 22 个文件按 `moon fmt` 的

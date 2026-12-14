@@ -1,0 +1,11 @@
+import {
+  "Freon793/moonopt",
+  "Freon793/moonopt/format",
+  "Freon793/moonopt/scenario" @analysis,
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/x/fs",
+  "moonbitlang/x/sys",
+}
+
+pkgtype(kind: "executable")

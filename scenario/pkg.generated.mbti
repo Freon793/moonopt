@@ -1,0 +1,50 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Freon793/moonopt/scenario"
+
+import {
+  "Freon793/moonopt",
+  "Freon793/moonopt/model",
+}
+
+// Values
+pub fn analyze(@model.Model, Array[Array[Change]], plan? : Array[Double]?, options? : @moonopt.SolveOptions) -> Result[Report, String]
+
+// Errors
+
+// Types and methods
+pub(all) enum Change {
+  Cost(String, Double)
+  Rhs(String, Double)
+  Lower(String, Double)
+  Upper(String, Double)
+}
+
+pub struct Comparison {
+  solution : @moonopt.Solution
+  review : Review?
+  objective_delta : Double?
+  improvement : Double?
+}
+
+pub struct Report {
+  baseline : @moonopt.Solution
+  plan : Array[Double]?
+  plan_objective : Double?
+  scenarios : Array[Comparison]
+}
+
+pub struct Review {
+  violations : Array[Violation]
+  repriced : Double?
+}
+
+pub struct Violation {
+  kind : String
+  name : String
+  index : Int32
+  amount : Double
+}
+
+// Type aliases
+
+// Traits

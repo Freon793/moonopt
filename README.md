@@ -6,6 +6,7 @@ MoonBit 的线性与整数规划求解器：读标准模型文件，用稀疏修
 并对每个结论给出一份可被第三方独立校验的证书。纯 MoonBit 实现，无 FFI 依赖。
 
 - **模型输入**：MPS（free / fixed）、CPLEX LP
+- **多情景分析**　[复核原方案并比较调整收益](examples/scenarios/README.md)，支持改运价、需求和变量上下界。
 - **线性求解**：稀疏 CSC + 稀疏 LU 基分解的修正单纯形，增益定价，Harris 两遍比值检验，有界变量枢轴，
   对偶单纯形热启动，presolve / postsolve
 - **整数求解**：best-bound 分支定界，节点热启动，根割（混合整数舍入，附推导证明），
@@ -14,11 +15,25 @@ MoonBit 的线性与整数规划求解器：读标准模型文件，用稀疏修
 - **目标平台**：native / wasm / wasm-gc / js
 
 已发布版本 `0.6.0` 在 [mooncakes.io](https://mooncakes.io/docs/Freon793/moonopt)。
-仓库当前 **244 个测试**在 native / wasm / wasm-gc / js 四个目标上全绿。CI 在 Linux / macOS / Windows 上跑检查、构建与测试。
+仓库当前 **256 个测试**在 native / wasm / wasm-gc / js 四个目标上全绿。CI 在 Linux / macOS / Windows 上跑检查、构建与测试。
 
 > **`0.6.0` 在最大化时可能误删 0/1 集覆盖模型中的变量，返回错误的最优值。**
 > 源码已修复 [#1](https://github.com/Freon793/moonopt/issues/1)。仍用 `0.6.0` 时，可调用
 > `@mip.solve_mip(model, @mip.MipOptions::default().without_column_dominance())` 重新求解。
+
+## 多情景分析
+
+线路 `b` 的运价从 3 涨到 6，值得改线吗？请在仓库根目录运行以下命令。Mooncakes 上的 `0.6.0` 尚未包含多情景分析。
+
+```bash
+moon update
+moon run cmd/scenario -- examples/scenarios/transport.lp --cost b 6
+moon run examples/scenarios
+```
+
+`cmd/scenario` 输出 JSON，`examples/scenarios` 直接调用 [MoonBit API](examples/scenarios/main.mbt)。原路线在新价格下仍可行，费用从 11 涨到 20。重新求解得到费用 18，**改线节省 2**，但新最优费用仍比涨价前多 7。可将 `6` 改为其他价格重新运行。
+
+[生产、运输和排班的复现命令与预期结果](examples/scenarios/README.md) · [库接口与限制](docs/api.md#scenario)
 
 ## 安装
 
@@ -35,7 +50,7 @@ v0.10.14 直接报 `The type Int32 is undefined`；v0.10.15 的 `moon fmt` / `mo
 
 注册表里的 `0.6.0` 仍是 `} derive(...)` 旧写法，在 v0.10.16 与 v0.10.20 上都能构建（后者会给一条
 `deprecated_syntax` 警告，不阻断构建），所以**只有从源码构建本仓库**才需要 0.10.20。`.mbti` 由
-v0.10.20 生成。
+v1.0.0-rc2 生成。
 
 ## 快速开始
 
